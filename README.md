@@ -1,6 +1,6 @@
 # Customer Email Assistant
 
-A notebook-based customer support assistant that analyzes an incoming email, extracts the issue, order ID, priority, and sentiment into a Pydantic model, then drafts a customer-facing reply.
+A customer support assistant available through a notebook and a FastAPI endpoint that analyzes an incoming email, extracts the issue, order ID, priority, and sentiment into a Pydantic model, then drafts a customer-facing reply.
 
 The current analysis and reply chains use Gemini through LangChain. The notebook also initializes NVIDIA Nemotron for optional direct model calls.
 
@@ -37,10 +37,34 @@ The final cells run `customer_email_assistant(customer_email)` and return:
 - `analysis`: a validated `CustomerIssue` containing issue, order ID, priority, and sentiment
 - `reply`: a generated email response
 
+## Run the FastAPI gateway
+
+With `GOOGLE_API_KEY` configured, start the local server:
+
+```bash
+uv run uvicorn customer_email_assistant.api:app
+```
+
+Open http://127.0.0.1:8000/docs or submit a plain-text email in a JSON request:
+
+```bash
+curl -X POST http://127.0.0.1:8000/emails/process \
+  -H 'Content-Type: application/json' \
+  --data '{"customer_email":"My laptop order ORD12345 has not arrived."}'
+```
+
+The endpoint returns HTTP 200 with `analysis` and a `reply` draft. Email text
+must contain 1–20,000 characters after trimming. Invalid requests get HTTP
+422 and model-processing failures get HTTP 502. The gateway sends the text to
+Gemini for processing and returns the draft for review. It does not send email
+to a recipient. The server binds to localhost by default.
+
 ## Project Structure
 
 ```text
 src/customer_email_assistant/
+├── api.py             # FastAPI gateway
+├── workflow.py        # Shared analysis and reply chains
 ├── main.ipynb          # Interactive workflow
 ├── models/             # Pydantic schema and LangChain prompt templates
 ├── prompts/            # Example prompt

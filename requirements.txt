@@ -3,4 +3,5 @@ langchain_community
 langchain_openai
 langchain-google-genai
 python_dotenv
-langgraph
+langgraphfastapi
+uvicorn
