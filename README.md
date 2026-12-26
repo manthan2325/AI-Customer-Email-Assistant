@@ -19,7 +19,7 @@ From the project root, install the dependencies:
 uv sync
 ```
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and fill in your key:
 
 ```dotenv
 GOOGLE_API_KEY=your_google_api_key
@@ -42,8 +42,11 @@ The final cells run `customer_email_assistant(customer_email)` and return:
 With `GOOGLE_API_KEY` configured, start the local server:
 
 ```bash
-uv run uvicorn customer_email_assistant.api:app
+uv run customer-email-assistant
 ```
+
+The CLI uses `APP_HOST` and `APP_PORT` (defaults: `127.0.0.1:8000`).
+`GEMINI_MODEL` selects the model. Restart after updating settings.
 
 Open http://127.0.0.1:8000/docs or submit a plain-text email in a JSON request:
 
@@ -55,7 +58,8 @@ curl -X POST http://127.0.0.1:8000/emails/process \
 
 The endpoint returns HTTP 200 with `analysis` and a `reply` draft. Email text
 must contain 1–20,000 characters after trimming. Invalid requests get HTTP
-422 and model-processing failures get HTTP 502. The gateway sends the text to
+422, Gemini rate limits get HTTP 429, missing configuration gets HTTP 503,
+and other model-processing failures get HTTP 502. The gateway sends the text to
 Gemini for processing and returns the draft for review. It does not send email
 to a recipient. The server binds to localhost by default.
 
@@ -63,24 +67,24 @@ to a recipient. The server binds to localhost by default.
 
 ```text
 src/customer_email_assistant/
-├── api.py             # FastAPI gateway
-├── workflow.py        # Shared analysis and reply chains
-├── main.ipynb          # Interactive workflow
-├── models/             # Pydantic schema and LangChain prompt templates
-├── prompts/            # Example prompt
-└── retry/              # Validation retry helper
+├── main.py                 # FastAPI app and router registration
+├── routes/api.py           # POST /emails/process and HTTP error mapping
+├── service/email_service.py # Gemini analysis and reply workflow
+├── config/config.py        # Environment configuration
+├── Schemas/                # Request, response, and analysis models
+├── prompts/                # LangChain prompt templates and example
+├── retry/                  # Notebook validation retry helper
+└── main.ipynb              # Interactive examples using the shared service
 ```
+
+The route validates input, calls the email service, and returns its analysis
+and reply draft. The notebook imports the same service.
 
 The package exposes its main helpers through these imports:
 
 ```python
-from customer_email_assistant.models import (
-    CustomerIssue,
-    Priority,
-    analysis_prompt,
-    reply_prompt,
-)
-from customer_email_assistant.prompts import prompt
+from customer_email_assistant.Schemas import CustomerIssue, Priority
+from customer_email_assistant.prompts import analysis_prompt, prompt, reply_prompt
 from customer_email_assistant.retry import generate_valid_output
 ```
 

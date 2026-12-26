@@ -1,17 +1,12 @@
 from collections.abc import Callable
 from functools import lru_cache
 
-from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models.chat_models import BaseChatModel
-from pydantic import BaseModel
 
-from customer_email_assistant.models import CustomerIssue, analysis_prompt, reply_prompt
-
-
-class EmailResult(BaseModel):
-    analysis: CustomerIssue
-    reply: str
+from customer_email_assistant.Schemas import CustomerIssue, EmailResult
+from customer_email_assistant.config import get_settings
+from customer_email_assistant.prompts import analysis_prompt, reply_prompt
 
 
 def build_workflow(model: BaseChatModel) -> Callable[[str], EmailResult]:
@@ -38,12 +33,16 @@ def build_workflow(model: BaseChatModel) -> Callable[[str], EmailResult]:
     return process
 
 
-@lru_cache(maxsize=1)
-def get_workflow() -> Callable[[str], EmailResult]:
-    load_dotenv()
-    model = init_chat_model(
-        "gemini-2.5-flash-lite",
+def create_model() -> BaseChatModel:
+    settings = get_settings()
+    return init_chat_model(
+        settings.gemini_model,
         model_provider="google_genai",
+        api_key=settings.require_google_api_key(),
         temperature=0,
     )
-    return build_workflow(model)
+
+
+@lru_cache(maxsize=1)
+def get_workflow() -> Callable[[str], EmailResult]:
+    return build_workflow(create_model())

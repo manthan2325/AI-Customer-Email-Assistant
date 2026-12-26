@@ -1,3 +1,5 @@
+from langchain_core.prompts import ChatPromptTemplate
+
 
 
 prompt  = """
@@ -17,3 +19,60 @@ but haven't received it.
 
 Order ID: ORD12345
 """
+
+
+analysis_prompt = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        """
+        You are customer support email analyst.
+
+        Analyze Customer emails
+
+        Identify:
+        - Main issue
+        - Priority
+        - Customer sentiment
+        """
+    ),
+    (
+        "human",
+        "{customer_email}"
+    )
+])
+
+
+reply_prompt = ChatPromptTemplate.from_messages([
+    (
+        "system",
+        """
+        You are a professional customer support assistant.
+
+        Generate a polite and empathetic email reply.
+
+        Consider the customer's issue, priority
+        and sentiment.
+
+        Do not claim that any action has been
+        performed unless explicitly confirmed.
+        """
+    ),
+    (
+        "human",
+        """
+        Customer Email:
+        {customer_email}
+
+        Issue:
+        {issue}
+
+        Priority:
+        {priority}
+
+        Sentiment:
+        {sentiment}
+
+        Generate an appropriate email response.
+        """
+    )
+])
